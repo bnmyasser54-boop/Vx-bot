@@ -1,0 +1,52 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install .NET Core
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Setup MSBuild.exe
+        uses: microsoft/setup-msbuild@v2
+
+      - name: Handle dependencies
+        run: dotnet restore OasisBot.sln
+
+      - name: Build solution
+        shell: pwsh
+        run: |
+          msbuild /p:Configuration=Release /p:Platform=x86
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          msbuild /p:Configuration=Release /p:Platform=Win32 Library/RSBot.XigncodeHost/XigncodeHost.vcxproj
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Generate update manifest and delta package
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python scripts/generate_manifest.py --repo "${{ github.repository }}"
+
+      - name: Upload build output
+        uses: actions/upload-artifact@v4
+        with:
+          name: VxBot-Build
+          path: |
+            Build/
+            manifest.json
+            VxBot-Delta-*.zip
+          retention-days: 30
