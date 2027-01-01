@@ -1,0 +1,39 @@
+name: Build Plugin (WebDashboard)
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build-plugin:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install .NET Core
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Setup MSBuild.exe
+        uses: microsoft/setup-msbuild@v2
+
+      - name: Handle dependencies
+        run: dotnet restore Plugins/RSBot.WebDashboard/RSBot.WebDashboard.csproj
+
+      - name: Build WebDashboard plugin only
+        shell: pwsh
+        run: |
+          msbuild Plugins/RSBot.WebDashboard/RSBot.WebDashboard.csproj /p:Configuration=Release /p:Platform=x86
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Upload plugin DLL
+        uses: actions/upload-artifact@v4
+        with:
+          name: RSBot.WebDashboard-plugin
+          path: Build/Data/Plugins/RSBot.WebDashboard.dll
+          retention-days: 90
