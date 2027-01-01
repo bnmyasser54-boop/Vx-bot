@@ -264,8 +264,22 @@ public class ClientManager
                 return false;
         }
 
-        _process.EnableRaisingEvents = true;
-        _process.Exited += ClientProcess_Exited;
+        try
+        {
+            _process.EnableRaisingEvents = true;
+            _process.Exited += ClientProcess_Exited;
+        }
+        catch (Win32Exception error) when (error.NativeErrorCode == 5)
+        {
+            // The process was created successfully, but Windows denied the
+            // handle needed for .NET exit notifications. Do not treat this as
+            // a startup failure: GeneralManager would shut down the proxy and
+            // may kill the client that is already running.
+            Log.Warn("Could not monitor the game client process: " + error.Message);
+            Log.Warn(
+                "The client will remain running, but exit notifications are disabled. Start the bot and client with the same Windows privileges."
+            );
+        }
 
         EventManager.FireEvent("OnStartClient");
         return true;
