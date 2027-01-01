@@ -10,7 +10,13 @@ $OutputEncoding = [System.Text.Encoding]::UTF8
 Write-Host "Generating changelog since $BaseSha..."
 
 # 1. Get commit list from git locally
-$gitCommand = "git log ""$BaseSha..HEAD"" --pretty=""format:%H|%s"""
+if ([string]::IsNullOrWhiteSpace($BaseSha)) {
+    # First release: list all commits
+    $gitCommand = "git log --pretty=""format:%H|%s"""
+}
+else {
+    $gitCommand = "git log ""$BaseSha..HEAD"" --pretty=""format:%H|%s"""
+}
 $commitsRaw = Invoke-Expression $gitCommand
 if (-not $commitsRaw) {
     Write-Warning "No commits found in the specified range."
@@ -24,9 +30,12 @@ $commits = $commitsRaw | ConvertFrom-Csv -Delimiter '|' -Header SHA, Subject
 # gh api --paginate returns a stream of JSON objects (pages)
 Write-Host "Fetching GitHub metadata..."
 try {
+    # Use the current repository (falls back to upstream OasisBot)
+    $repo = $env:GITHUB_REPOSITORY
+    if ([string]::IsNullOrWhiteSpace($repo)) { $repo = "Silkroad-Developer-Community/OasisBot" }
     # We use -L to follow redirects and -q to filter if needed, 
     # but here we just get all commits to map SHAs.
-    $apiJson = gh api "repos/Silkroad-Developer-Community/OasisBot/commits?per_page=100" --paginate
+    $apiJson = gh api "repos/$repo/commits?per_page=100" --paginate
     $apiCommits = $apiJson | ConvertFrom-Json
 }
 catch {
