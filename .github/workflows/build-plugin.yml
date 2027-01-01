@@ -37,3 +37,24 @@ jobs:
           name: RSBot.WebDashboard-plugin
           path: Build/Data/Plugins/RSBot.WebDashboard.dll
           retention-days: 90
+
+      - name: Build client startup fix
+        shell: pwsh
+        run: |
+          msbuild Plugins/RSBot.General/RSBot.General.csproj /p:Configuration=Release /p:Platform=x86
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Stage client startup fix
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path fix/RSBot.Core | Out-Null
+          New-Item -ItemType Directory -Force -Path fix/Data/Plugins | Out-Null
+          Copy-Item Build/Data/Plugins/RSBot.Core.dll fix/RSBot.Core/RSBot.Core.dll
+          Copy-Item Build/Data/Plugins/RSBot.General.dll fix/Data/Plugins/RSBot.General.dll
+
+      - name: Upload client startup fix
+        uses: actions/upload-artifact@v4
+        with:
+          name: VxBot-client-startup-fix
+          path: fix/
+          retention-days: 90
