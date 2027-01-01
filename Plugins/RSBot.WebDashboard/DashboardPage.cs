@@ -163,7 +163,7 @@ namespace RSBot.WebDashboard
 <script>
 function fmt(n){ return Number(n).toLocaleString('en-US'); }
 function pct(v, m){ return m > 0 ? Math.max(0, Math.min(100, (v / m) * 100)) : 0; }
-function esc(s){ return String(s == null ? '-' : s).replace(/[&<>'"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c])); }
+function esc(s){ return String(s == null ? '-' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
 function table(rows, headers){
   if(!rows.length) return '<div class=''empty''>Nothing here yet.</div>';
   let h = '<table><tr>' + headers.map(x => '<th>' + x + '</th>').join('') + '</tr>';
