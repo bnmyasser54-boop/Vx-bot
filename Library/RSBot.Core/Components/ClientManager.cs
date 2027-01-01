@@ -1,4 +1,5 @@
 using System;
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;
@@ -31,7 +32,29 @@ public class ClientManager
     /// <summary>
     ///     Get, has client exited <c>true</c> otherwise; <c>false</c>
     /// </summary>
-    public static bool IsRunning => _process != null && !_process.HasExited;
+    public static bool IsRunning
+    {
+        get
+        {
+            if (_process == null)
+                return false;
+
+            try
+            {
+                return !_process.HasExited;
+            }
+            catch (Win32Exception)
+            {
+                // The process exists but Windows denied access to its handle.
+                // Keep cleanup possible instead of crashing the UI.
+                return true;
+            }
+            catch (InvalidOperationException)
+            {
+                return false;
+            }
+        }
+    }
 
     /// <summary>
     ///     Start the game client

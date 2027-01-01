@@ -1,3 +1,4 @@
+using System;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
@@ -212,7 +213,19 @@ namespace RSBot.General
 
             await Task.Run(async () =>
             {
-                var startedResult = await ClientManager.Start();
+                bool startedResult = false;
+                try
+                {
+                    startedResult = await ClientManager.Start();
+                }
+                catch (Exception error)
+                {
+                    Log.Error("Could not start the game client: " + error);
+                    Log.Warn(
+                        "Windows denied access to the client process. Start the bot and game client with the same privileges."
+                    );
+                }
+
                 if (!startedResult)
                 {
                     OnExitClient();
