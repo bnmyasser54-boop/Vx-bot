@@ -23,7 +23,9 @@ jobs:
         uses: microsoft/setup-msbuild@v2
 
       - name: Handle dependencies
-        run: dotnet restore Plugins/RSBot.WebDashboard/RSBot.WebDashboard.csproj
+        run: |
+          dotnet restore Plugins/RSBot.WebDashboard/RSBot.WebDashboard.csproj
+          dotnet restore Plugins/RSBot.General/RSBot.General.csproj
 
       - name: Build WebDashboard plugin only
         shell: pwsh
